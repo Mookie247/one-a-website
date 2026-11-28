@@ -63,6 +63,13 @@
     --spring:cubic-bezier(.34,1.56,.64,1);
     --spring-soft:cubic-bezier(.22,1.28,.36,1);
     --ease-io:cubic-bezier(.45,0,.25,1);
+    /* Shared flip feel for every team card (leads, core, talent): a deeper
+       3D perspective, a touch slower than a snap, and an ease that glides
+       in and settles with a barely-there overshoot — like a real card
+       landing — instead of stopping dead at 180°. */
+    --flip-persp:1100px;
+    --flip-dur:1.05s;
+    --flip-ease:cubic-bezier(.3,1.12,.36,1);
   }
   *{box-sizing:border-box;margin:0;padding:0}
   html{scroll-behavior:smooth;scroll-padding-top:calc(var(--header-h) + 16px)}
@@ -996,7 +1003,7 @@
   .team-card{
     height:248px;padding:0;overflow:hidden;border-radius:var(--radius);cursor:pointer;
     background:transparent;border:none;box-shadow:none;
-    perspective:1400px;-webkit-tap-highlight-color:transparent;
+    perspective:var(--flip-persp);-webkit-tap-highlight-color:transparent;
     transition:opacity .6s ease,transform .8s cubic-bezier(.22,1.28,.36,1);
   }
   .team-card:hover{transform:none;box-shadow:none;border-color:transparent}
@@ -1005,7 +1012,8 @@
   .team-inner{
     position:relative;width:100%;height:100%;
     transform-style:preserve-3d;-webkit-transform-style:preserve-3d;
-    transition:transform .8s cubic-bezier(.3,.7,.3,1);
+    transition:transform var(--flip-dur) var(--flip-ease);
+    will-change:transform;
   }
   .team-card.flipped .team-inner,.team-card:focus-visible .team-inner{transform:rotateY(180deg)}
   @media (hover:hover) and (pointer:fine){
@@ -1051,14 +1059,15 @@
   .team-card p.team-bio{color:var(--muted);font-size:.95rem;margin-top:6px;line-height:1.55}
   .core-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:20px;margin-top:28px}
   /* Core team: same 3D flip treatment as the leads — full-photo front with a
-     small name tag; the back is decorative only (brand mark + slogan — no
-     name, no role) and the card still flips. NOTE: the front face is built
+     small name tag; the back is decorative (brand mark + slogan) unless the
+     member has an About line set in the admin panel, which then shows on
+     the back instead — no name, no role either way. NOTE: the front face is built
      from divs only (no <b>/<span>), and the admin scrape reads the name and
      role from the front's .core-front-name / .core-front-role. */
   .core-card{
     height:210px;padding:0;overflow:hidden;border-radius:var(--radius);cursor:pointer;
     background:transparent;border:none;box-shadow:none;
-    perspective:1400px;-webkit-tap-highlight-color:transparent;
+    perspective:var(--flip-persp);-webkit-tap-highlight-color:transparent;
   }
   .core-card:hover{transform:none;box-shadow:none;border-color:transparent}
   .core-card::before{display:none}
@@ -1066,7 +1075,8 @@
   .core-inner,.talent-inner{
     position:relative;width:100%;height:100%;
     transform-style:preserve-3d;-webkit-transform-style:preserve-3d;
-    transition:transform .8s cubic-bezier(.3,.7,.3,1);
+    transition:transform var(--flip-dur) var(--flip-ease);
+    will-change:transform;
   }
   .core-card.flipped .core-inner,.talent-chip.flipped .talent-inner,
   .core-card:focus-visible .core-inner,.talent-chip:focus-visible .talent-inner{transform:rotateY(180deg)}
@@ -1100,7 +1110,10 @@
   .core-front-id,.talent-front-id{display:flex;flex-direction:column;min-width:0}
   .core-front-name,.talent-front-name{font-size:1.02rem;font-weight:800;letter-spacing:.02em;line-height:1.2;color:#fff}
   .core-front-role{font-size:.8rem;font-weight:600;color:var(--prime-2);margin-top:2px}
-  .core-body{flex:1;min-width:0;padding:20px 24px;display:flex;flex-direction:column;justify-content:center}
+  .core-body{flex:1;min-width:0;padding:20px 24px;display:flex;flex-direction:column;justify-content:center;overflow-y:auto}
+  /* Optional About line on a core flip back (set per member in the admin
+     panel); when set it replaces the decorative brand back below. */
+  .core-about{color:var(--muted);font-size:.95rem;line-height:1.55}
   /* Decorative flip back (core team): ONE.A brand mark + slogan, centred —
      no name, no role, purely ornamental. */
   .flip-deco{
@@ -1128,7 +1141,7 @@
     position:relative;height:248px;padding:0;overflow:hidden;cursor:pointer;
     border:none;border-radius:var(--radius);
     background:transparent;box-shadow:none;
-    perspective:1400px;-webkit-tap-highlight-color:transparent;
+    perspective:var(--flip-persp);-webkit-tap-highlight-color:transparent;
   }
   .talent-chip:hover{transform:none;box-shadow:none;border-color:transparent}
   .talent-chip:focus-visible{outline:2px solid var(--prime-2);outline-offset:3px;border-radius:var(--radius)}
@@ -3589,15 +3602,20 @@
       talent_subhead: subs[2] ? domRich(subs[2], "a") : "",
       core: $$(".core-grid .core-card").map(function(c){
         var img = $("img.core-photo", c);
-        /* Back is decorative only — name + role are read from the front. */
-        return { name: txt($(".core-front-name", c)) || txt($("b", c)), role: txt($(".core-front-role", c)), photo_url: img ? (img.getAttribute("src") || "") : "" };
+        /* Name + role are read from the front; the back is decorative
+           unless an About line was rendered into it (.core-about). */
+        return { name: txt($(".core-front-name", c)) || txt($("b", c)), role: txt($(".core-front-role", c)), photo_url: img ? (img.getAttribute("src") || "") : "", about: txt($(".core-about", c)) };
       }),
       talent_label: txt($(".talent-lbl")),
       talent: $$(".talent-row .talent-chip").map(function(c){
         var img = $("img.talent-photo", c);
-        /* Back shows the About line only — the name is read from the front. */
+        /* Back shows the About line only — the name is read from the front.
+           The shared talent line is the fallback, not a personal About, so
+           it is never scraped as one. */
         var nameEl = $(".talent-front-name", c) || $(".talent-name", c);
-        return { name: nameEl ? txt(nameEl) : txt(c), photo_url: img ? (img.getAttribute("src") || "") : "" };
+        var about = txt($(".talent-about", c));
+        if (about === "In-house talent fronting ONE.A social content." || about === txt($(".talent-note"))) about = "";
+        return { name: nameEl ? txt(nameEl) : txt(c), photo_url: img ? (img.getAttribute("src") || "") : "", about: about };
       }),
       talent_note: txt($(".talent-note"))
     };
@@ -3887,6 +3905,16 @@
           var avatar = c.photo_url
             ? '<img class="core-photo" src="' + esc(c.photo_url) + '" alt="' + esc(c.name) + '">'
             : '<i class="core-init" aria-hidden="true">' + esc(initialsOf(c.name)) + "</i>";
+          var about = (c.about || "").trim();
+          /* An About line set in the panel replaces the decorative back;
+             without one the card keeps the brand-mark back. */
+          var back = about
+            ? '<div class="core-body"><p class="core-about">' + esc(about) + "</p></div>"
+            : '<div class="flip-deco" aria-hidden="true">' +
+                '<div class="flip-deco-mark">1</div>' +
+                '<div class="flip-deco-name">ONE.A</div>' +
+                '<div class="flip-deco-slogan">ONE TEAM, ONE VISION.</div>' +
+              "</div>";
           return '<div class="core-card reveal in" tabindex="0" role="button" aria-pressed="false" aria-label="' + esc(c.name) + ", " + esc(c.role) + ' — flip card">' +
             '<div class="core-inner">' +
               '<div class="core-face core-front">' +
@@ -3896,13 +3924,7 @@
                   flipIc +
                 "</div>" +
               "</div>" +
-              '<div class="core-face core-back">' +
-                '<div class="flip-deco" aria-hidden="true">' +
-                  '<div class="flip-deco-mark">1</div>' +
-                  '<div class="flip-deco-name">ONE.A</div>' +
-                  '<div class="flip-deco-slogan">ONE TEAM, ONE VISION.</div>' +
-                "</div>" +
-              "</div>" +
+              '<div class="core-face core-back">' + back + "</div>" +
             "</div></div>";
         }).join("");
       }
@@ -3928,7 +3950,7 @@
                   "</div>" +
                 "</div>" +
                 '<div class="talent-face talent-back">' +
-                  '<div class="talent-body"><p class="talent-about">' + esc(tAbout) + "</p></div>" +
+                  '<div class="talent-body"><p class="talent-about">' + esc((item.about && item.about.trim()) || tAbout) + "</p></div>" +
                 "</div>" +
               "</div></div>";
           }).join("");
@@ -4404,14 +4426,14 @@
     });
     var extra = clone(contentOr("team_extra", scrapeTeamExtra));
     extra.core = (extra.core || []).map(function(c){
-      return { name: c.name || "", role: c.role || "", photo_url: c.photo_url || "" };
+      return { name: c.name || "", role: c.role || "", photo_url: c.photo_url || "", about: c.about || "" };
     });
     extra.talent = (extra.talent || []).map(function(t){
-      return typeof t === "string" ? { name: t, photo_url: "" } : { name: t.name || "", photo_url: t.photo_url || "" };
+      return typeof t === "string" ? { name: t, photo_url: "", about: "" } : { name: t.name || "", photo_url: t.photo_url || "", about: t.about || "" };
     });
     pane.innerHTML =
       groupHtml("oaG-team", "Team leads", "Shown as the large cards in Our Folks. Add a photo, or leave it blank to use initials.", '<div id="oaTeamList"></div>') +
-      groupHtml("oaG-teamx", "Core team & internal talent", "Core team members and talent can each have a photo too — leave it blank to show their initials. Use “Add talent” to add someone new.",
+      groupHtml("oaG-teamx", "Core team & internal talent", "Core team members and talent can each have a photo too — leave it blank to show their initials. Give anyone an About line and it appears on their flip-card back. Use “Add talent” to add someone new.",
         '<div class="oa-grid2">' +
           fld("“Team leads” heading — [brackets] = orange", "leads_subhead", extra.leads_subhead) +
           fld("“Core team” heading — [brackets] = orange", "core_subhead", extra.core_subhead) +
@@ -4436,19 +4458,21 @@
     });
     makeList($("#oaCoreList"), extra.core, {
       thumb: "photo_url", thumbPhoto: true, titleKey: "name", visible: false, addLabel: "Add core member",
-      newItem: function(){ return { name: "", role: "", photo_url: "" }; },
+      newItem: function(){ return { name: "", role: "", photo_url: "", about: "" }; },
       fields: [
         { k: "name", label: "Name", type: "text" },
         { k: "role", label: "Role", type: "text" },
-        { k: "photo_url", label: "Photo", type: "image" }
+        { k: "photo_url", label: "Photo", type: "image" },
+        { k: "about", label: "About — flip-card back (optional)", type: "textarea", ph: "Leave blank to keep the ONE.A brand back" }
       ]
     });
     makeList($("#oaTalentList"), extra.talent, {
       thumb: "photo_url", thumbPhoto: true, titleKey: "name", visible: false, addLabel: "Add talent",
-      newItem: function(){ return { name: "", photo_url: "" }; },
+      newItem: function(){ return { name: "", photo_url: "", about: "" }; },
       fields: [
         { k: "name", label: "Name", type: "text" },
-        { k: "photo_url", label: "Photo", type: "image" }
+        { k: "photo_url", label: "Photo", type: "image" },
+        { k: "about", label: "About — flip-card back (optional)", type: "textarea", ph: "Leave blank to use the standard talent line" }
       ]
     });
     onSave($("#oaG-team"), function(){
