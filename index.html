@@ -2088,6 +2088,7 @@
           </div>
           <div class="team-face team-back">
             <div class="team-body">
+              <p class="team-bg">Former Senior Brand Associate at BLAZON Group</p>
               <p class="team-bio">Entrepreneur and marketing strategist with brand, retail, and training experience, leading ONE.A and RPDA to empower brands and young professionals in Myanmar.</p>
             </div>
           </div>
@@ -2106,6 +2107,7 @@
           </div>
           <div class="team-face team-back">
             <div class="team-body">
+              <p class="team-bg">Senior Creative Designer at ATOM, part of the Beyond 360</p>
               <p class="team-bio">Creative leader with 10+ years of experience in branding and rebranding, expert in building strong brand identities, leading creative strategy, and delivering impactful visual solutions that drive growth and market presence.</p>
             </div>
           </div>
@@ -2124,6 +2126,7 @@
           </div>
           <div class="team-face team-back">
             <div class="team-body">
+              <p class="team-bg">Former Account Manager of BOOM Marketing Agency</p>
               <p class="team-bio">Strategic Account Manager experienced in integrated marketing, social media planning, content creation, and performance-focused media buying.</p>
             </div>
           </div>
@@ -2142,6 +2145,7 @@
           </div>
           <div class="team-face team-back">
             <div class="team-body">
+              <p class="team-bg">TBWA | Thailand strategic junior creative</p>
               <p class="team-bio">Leading with innovation and creative storytelling. I empower creative teams to craft content that resonates, turning simple words into unstoppable brand power.</p>
             </div>
           </div>
@@ -3879,8 +3883,7 @@
           "</div>" +
           '<div class="team-face team-back">' +
             '<div class="team-body">' +
-              /* Back shows the short bio only — the stored background line
-                 (bio.bg) is intentionally never rendered here. */
+              (bio.bg ? '<p class="team-bg in">' + esc(bio.bg) + "</p>" : "") +
               (bio.bio ? '<p class="team-bio in">' + esc(bio.bio) + "</p>" : "") +
             "</div>" +
           "</div>" +
