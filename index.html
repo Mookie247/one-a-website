@@ -1034,7 +1034,7 @@
     display:flex;align-items:center;justify-content:center;font-weight:800;font-size:3.4rem;letter-spacing:.02em;
   }
   .team-front-bar{
-    position:absolute;left:0;right:0;bottom:0;z-index:2;
+    position:absolute;left:0;right:0;bottom:0;
     display:flex;align-items:flex-end;justify-content:space-between;gap:12px;
     padding:36px 18px 14px;
     background:linear-gradient(to top,rgba(0,0,0,.85) 25%,rgba(0,0,0,0));
@@ -1102,7 +1102,7 @@
     display:flex;align-items:center;justify-content:center;font-weight:800;font-size:3rem;letter-spacing:.02em;
   }
   .core-front-bar,.talent-front-bar{
-    position:absolute;left:0;right:0;bottom:0;z-index:2;
+    position:absolute;left:0;right:0;bottom:0;
     display:flex;align-items:flex-end;justify-content:space-between;gap:12px;
     padding:36px 18px 14px;
     background:linear-gradient(to top,rgba(0,0,0,.85) 25%,rgba(0,0,0,0));
@@ -1149,6 +1149,27 @@
   .talent-name{display:block;text-align:center;font-size:1.5rem;font-weight:800;letter-spacing:.02em;color:var(--ink)}
   .talent-about{color:var(--muted);font-size:.95rem;line-height:1.55}
   .talent-note{color:var(--muted);margin-top:16px;font-size:.95rem}
+  /* Flip bleed-through guard (leads, core, talent): some phone browsers
+     flatten the 3D flip and ignore backface-visibility, so the front name
+     tag (name + role) stayed painted — mirrored — over the settled back.
+     Swap which face is visible with the flip state; the swap is delayed
+     until the card is edge-on (the shared flip ease crosses 90° at ~15%
+     of the duration), so the animation itself is unchanged. The front
+     bars also no longer carry a z-index that could lift them above the
+     back face when 3D is flattened. */
+  .team-face,.core-face,.talent-face{transition:visibility 0s linear calc(var(--flip-dur)*.15)}
+  .team-back,.core-back,.talent-back{visibility:hidden}
+  .team-card.flipped .team-back,.core-card.flipped .core-back,.talent-chip.flipped .talent-back,
+  .team-card:focus-visible .team-back,.core-card:focus-visible .core-back,.talent-chip:focus-visible .talent-back{visibility:visible}
+  .team-card.flipped .team-front,.core-card.flipped .core-front,.talent-chip.flipped .talent-front,
+  .team-card:focus-visible .team-front,.core-card:focus-visible .core-front,.talent-chip:focus-visible .talent-front{visibility:hidden}
+  @media (hover:hover) and (pointer:fine){
+    .team-card:hover .team-back,.core-card:hover .core-back,.talent-chip:hover .talent-back{visibility:visible}
+    .team-card:hover .team-front,.core-card:hover .core-front,.talent-chip:hover .talent-front{visibility:hidden}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .team-face,.core-face,.talent-face{transition:none}
+  }
   .trust-more{
     display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:14px 32px;
     margin-top:30px;padding:28px 8px 4px;border-top:1px solid var(--line);
