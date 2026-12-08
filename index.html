@@ -516,7 +516,7 @@
   /* ---------- Mobile CTA bar ---------- */
   .mobile-cta{
     display:none;position:fixed;left:0;right:0;bottom:0;z-index:100;
-    padding:12px 16px calc(12px + env(safe-area-inset-bottom));
+    padding:12px 16px;padding-bottom:calc(12px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
     background:rgba(11,5,3,.94);backdrop-filter:blur(12px);border-top:1px solid var(--line);
     gap:10px;transition:opacity .3s ease;
   }
@@ -1266,14 +1266,20 @@
     .contact-grid{grid-template-columns:1fr;gap:40px}
     form.brief{grid-template-columns:1fr;padding:26px 22px}
     .mobile-cta{display:flex}
-    body{padding-bottom:78px}
+    body{padding-bottom:calc(84px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)))}
     .hero{padding-top:calc(var(--header-h) + 48px)}
     .hero-tagline{flex-direction:column;gap:8px}
     .mv-grid,.team-grid,.core-grid,.talent-row{grid-template-columns:1fr}
-    .team-card{height:320px}
+    /* Phone flip cards: the member photos are wide banner artwork with the
+       person on the right, so the old tall fixed heights centre-cropped the
+       sides and cut the person (and faces) off at the card edge. Match the
+       card to the photo's landscape shape instead, and bias the remaining
+       crop toward the person. */
+    .team-card{height:auto;aspect-ratio:8/5}
     .team-body,.talent-body{padding:18px 20px}
-    .core-card{height:250px}
-    .talent-chip{height:320px}
+    .core-card{height:auto;aspect-ratio:8/5}
+    .talent-chip{height:auto;aspect-ratio:8/5}
+    .team-media img.team-photo,.core-media img.core-photo,.talent-media img.talent-photo{object-position:64% 20%}
     .ind-grid{grid-template-columns:repeat(2,1fr)}
     .paid-grid{grid-template-columns:repeat(3,1fr)}
     .svc-wide{flex-direction:column;align-items:flex-start;gap:14px}
@@ -4989,7 +4995,12 @@
   canvas.classList.add("season-on");
   var dpr = Math.min(window.devicePixelRatio || 1, 2);
   var W = 0, H = 0, flakes = [], raf = null;
-  function flakeCount(){ return Math.max(28, Math.min(80, Math.floor(W / 16))); }
+  function flakeCount(){
+    /* Phones: far fewer, smaller, fainter flakes — the desktop density reads
+       as clutter on a small screen and lands on faces and the header logo. */
+    if (W < 640) return Math.max(14, Math.min(26, Math.floor(W / 22)));
+    return Math.max(28, Math.min(80, Math.floor(W / 16)));
+  }
   function makeFlakes(){
     flakes = [];
     var n = flakeCount();
@@ -4997,12 +5008,12 @@
       flakes.push({
         x: Math.random() * W,
         y: Math.random() * H,
-        size: 3.5 + Math.random() * 7.5,
+        size: W < 640 ? 2 + Math.random() * 3.2 : 3.5 + Math.random() * 7.5,
         speed: 0.3 + Math.random() * 0.7,
         phase: Math.random() * Math.PI * 2,
         swaySpeed: 0.4 + Math.random() * 0.7,
         swayAmp: 10 + Math.random() * 16,
-        opacity: 0.25 + Math.random() * 0.45,
+        opacity: 0.25 + Math.random() * (W < 640 ? 0.28 : 0.45),
         rot: Math.random() * Math.PI * 2,
         rotSpeed: (Math.random() - 0.5) * 0.5
       });
